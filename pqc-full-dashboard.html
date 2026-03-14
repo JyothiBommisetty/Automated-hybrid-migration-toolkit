@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PQC Migration Toolkit — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #020810;
+  --bg2: #040d1a;
+  --bg3: #071525;
+  --panel: #0a1e35;
+  --border: #0e3a5c;
+  --border2: #0d2244;
+  --accent: #00d4ff;
+  --accent2: #00ff9d;
+  --danger: #ff3c5a;
+  --warn: #ffb300;
+  --violet: #a78bfa;
+  --orange: #ff6d00;
+  --pink: #f50057;
+  --text: #c8e6f5;
+  --muted: #4a7a99;
+  --bright: #e8f4ff;
+  --mono: 'Share Tech Mono', monospace;
+  --display: 'Orbitron', monospace;
+  --body: 'Rajdhani', sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:14px;line-height:1.5;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);pointer-events:none;z-index:1;}
+.wrap{position:relative;z-index:2;}
+
+/* ── HEADER ── */
+header{border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between;background:rgba(4,13,26,0.95);backdrop-filter:blur(12px);position:sticky;top:0;z-index:200;}
+.logo{display:flex;align-items:center;gap:14px;}
+.logo-icon{width:38px;height:38px;border:2px solid var(--accent);border-radius:6px;display:grid;place-items:center;animation:pulse-border 3s infinite;}
+@keyframes pulse-border{0%,100%{box-shadow:0 0 10px rgba(0,212,255,0.3);}50%{box-shadow:0 0 28px rgba(0,212,255,0.7);}}
+.logo-icon svg{width:22px;height:22px;stroke:var(--accent);fill:none;stroke-width:2;}
+.logo-text{font-family:var(--display);font-size:14px;font-weight:900;letter-spacing:3px;color:var(--accent);text-shadow:0 0 20px rgba(0,212,255,0.4);}
+.logo-sub{font-size:10px;color:var(--muted);letter-spacing:2px;font-family:var(--mono);margin-top:2px;}
+.hdr-right{display:flex;align-items:center;gap:16px;}
+.status-pill{display:flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--border);border-radius:20px;font-size:11px;font-family:var(--mono);color:var(--muted);}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--accent2);box-shadow:0 0 8px var(--accent2);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.scan-btn{font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:2px;padding:10px 22px;background:transparent;border:1px solid var(--accent);color:var(--accent);cursor:pointer;border-radius:4px;transition:all 0.2s;position:relative;overflow:hidden;}
+.scan-btn::before{content:'';position:absolute;inset:0;background:var(--accent);transform:translateX(-101%);transition:transform 0.3s;opacity:0.1;}
+.scan-btn:hover::before{transform:translateX(0);}
+.scan-btn:hover{box-shadow:0 0 20px rgba(0,212,255,0.3);}
+.scan-btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+/* ── NAV TABS ── */
+nav{display:flex;padding:0 32px;border-bottom:1px solid var(--border);background:rgba(4,13,26,0.8);overflow-x:auto;position:sticky;top:64px;z-index:199;backdrop-filter:blur(8px);}
+nav::-webkit-scrollbar{height:3px;}
+nav::-webkit-scrollbar-track{background:transparent;}
+nav::-webkit-scrollbar-thumb{background:var(--border);}
+.tab{padding:14px 22px;font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all 0.2s;white-space:nowrap;user-select:none;}
+.tab:hover{color:var(--text);}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+
+/* ── SECTIONS ── */
+.section{display:none;padding:28px 32px;max-width:1500px;margin:0 auto;}
+.section.active{display:block;}
+
+/* ── SHARED PANEL ── */
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:8px;overflow:hidden;}
+.panel-header{padding:13px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:rgba(0,0,0,0.25);}
+.panel-title{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--accent);text-transform:uppercase;}
+.panel-badge{font-family:var(--mono);font-size:10px;padding:3px 10px;border-radius:20px;border:1px solid var(--border);color:var(--muted);}
+.panel-body{padding:20px;}
+.section-heading{font-family:var(--display);font-size:13px;font-weight:700;letter-spacing:2px;color:var(--bright);text-transform:uppercase;margin-bottom:6px;}
+.section-heading::before{content:'▸ ';color:var(--accent);}
+.section-desc{font-size:12px;color:var(--muted);margin-bottom:28px;padding-left:14px;border-left:2px solid var(--border2);}
+.divider{height:1px;background:linear-gradient(90deg,transparent,var(--border),transparent);margin:28px 0;}
+
+/* ── DASHBOARD TAB ── */
+.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:20px 22px;position:relative;overflow:hidden;transition:border-color 0.3s;}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent);}
+.stat-card.danger::before{background:var(--danger);}
+.stat-card.warn::before{background:var(--warn);}
+.stat-card.ok::before{background:var(--accent2);}
+.stat-label{font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;font-family:var(--mono);margin-bottom:10px;}
+.stat-value{font-family:var(--display);font-size:36px;font-weight:900;color:var(--accent);line-height:1;margin-bottom:5px;}
+.stat-card.danger .stat-value{color:var(--danger);}
+.stat-card.warn .stat-value{color:var(--warn);}
+.stat-card.ok .stat-value{color:var(--accent2);}
+.stat-sub{font-size:11px;color:var(--muted);font-family:var(--mono);}
+.alert-banner{display:none;align-items:center;gap:12px;padding:12px 20px;background:rgba(255,60,90,0.1);border:1px solid var(--danger);border-radius:6px;margin-bottom:20px;font-family:var(--mono);font-size:12px;color:var(--danger);}
+.alert-banner.show{display:flex;}
+.grid-3{display:grid;grid-template-columns:2fr 1fr;gap:20px;margin-bottom:20px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px;}
+.host-list{display:flex;flex-direction:column;gap:8px;}
+.host-row{display:grid;grid-template-columns:130px 110px 1fr 1fr 90px;align-items:center;gap:12px;padding:11px 14px;background:rgba(0,0,0,0.2);border:1px solid transparent;border-radius:5px;transition:all 0.2s;font-family:var(--mono);font-size:11px;}
+.host-row:hover{border-color:var(--accent);background:rgba(0,212,255,0.04);}
+.host-name{color:var(--accent);font-weight:bold;}
+.host-ip{color:var(--muted);}
+.tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:3px;font-size:10px;font-family:var(--mono);}
+.tag.rsa{background:rgba(255,60,90,0.12);border:1px solid rgba(255,60,90,0.35);color:var(--danger);}
+.tag.ecdsa{background:rgba(255,179,0,0.12);border:1px solid rgba(255,179,0,0.35);color:var(--warn);}
+.tag.none{background:rgba(0,255,157,0.08);border:1px solid rgba(0,255,157,0.25);color:var(--accent2);}
+.tag.tls13{background:rgba(0,255,157,0.08);border:1px solid rgba(0,255,157,0.25);color:var(--accent2);}
+.tag.tls12{background:rgba(255,179,0,0.08);border:1px solid rgba(255,179,0,0.25);color:var(--warn);}
+.tag.notls{background:rgba(100,100,100,0.1);border:1px solid rgba(100,100,100,0.25);color:var(--muted);}
+.risk-badge{text-align:center;padding:3px 10px;border-radius:3px;font-size:10px;font-family:var(--display);font-weight:700;letter-spacing:1px;}
+.risk-badge.CRITICAL{background:rgba(255,60,90,0.18);border:1px solid var(--danger);color:var(--danger);}
+.risk-badge.HIGH{background:rgba(255,109,0,0.18);border:1px solid #ff6d00;color:#ff6d00;}
+.risk-badge.MEDIUM{background:rgba(255,179,0,0.18);border:1px solid var(--warn);color:var(--warn);}
+.risk-badge.LOW{background:rgba(0,255,157,0.08);border:1px solid var(--accent2);color:var(--accent2);}
+.risk-meter-wrap{padding:12px 0;}
+.risk-item{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+.risk-item-label{font-family:var(--mono);font-size:10px;color:var(--muted);width:76px;flex-shrink:0;}
+.risk-bar-track{flex:1;height:5px;background:rgba(255,255,255,0.05);border-radius:3px;overflow:hidden;}
+.risk-bar-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(0.4,0,0.2,1);width:0%;}
+.risk-bar-fill.red{background:linear-gradient(90deg,#ff3c5a,#ff6b8a);}
+.risk-bar-fill.orange{background:linear-gradient(90deg,#ff6d00,#ffa040);}
+.risk-bar-fill.yellow{background:linear-gradient(90deg,#ffb300,#ffd060);}
+.risk-bar-fill.green{background:linear-gradient(90deg,#00ff9d,#40ffc0);}
+.risk-count{font-family:var(--display);font-size:13px;font-weight:700;width:26px;text-align:right;}
+.score-ring-wrap{display:flex;flex-direction:column;align-items:center;padding:10px 0 16px;}
+.score-ring{position:relative;width:110px;height:110px;margin-bottom:12px;}
+.score-ring svg{width:110px;height:110px;transform:rotate(-90deg);}
+.score-ring-val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.score-num{font-family:var(--display);font-size:26px;font-weight:900;color:var(--danger);line-height:1;}
+.score-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;}
+.migration-list{display:flex;flex-direction:column;gap:10px;}
+.mig-item{display:flex;gap:14px;padding:13px 15px;background:rgba(0,0,0,0.2);border:1px solid var(--border);border-radius:6px;transition:border-color 0.2s;}
+.mig-item:hover{border-color:var(--accent2);}
+.mig-num{font-family:var(--display);font-size:18px;font-weight:900;color:var(--border);min-width:28px;line-height:1;margin-top:3px;}
+.mig-host{font-family:var(--mono);font-size:12px;color:var(--accent);margin-bottom:5px;}
+.mig-detail{font-size:11px;color:var(--muted);margin-bottom:7px;}
+.mig-replace{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;}
+.algo-old{color:var(--danger);}
+.arrow-sym{color:var(--muted);}
+.algo-new{color:var(--accent2);}
+.mig-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px;min-width:72px;}
+.loe-val{font-family:var(--display);font-size:17px;font-weight:700;color:var(--warn);}
+.loe-lbl{font-family:var(--mono);font-size:9px;color:var(--muted);}
+.sim-grid{display:flex;flex-direction:column;gap:12px;}
+.sim-item{padding:14px;background:rgba(0,0,0,0.2);border:1px solid var(--border);border-radius:6px;}
+.sim-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.sim-algo{font-family:var(--display);font-size:13px;font-weight:700;color:var(--danger);}
+.broken-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;background:rgba(255,60,90,0.12);border:1px solid rgba(255,60,90,0.35);color:var(--danger);border-radius:3px;}
+.speedup-row{display:flex;justify-content:space-between;margin-top:6px;}
+.speedup-lbl{font-family:var(--mono);font-size:10px;color:var(--muted);}
+.speedup-val{font-family:var(--display);font-size:11px;color:var(--accent2);font-weight:700;}
+.pqc-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;}
+.pqc-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;background:rgba(0,255,157,0.07);border:1px solid rgba(0,255,157,0.22);color:var(--accent2);border-radius:3px;}
+.timestamp{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:right;margin-bottom:18px;}
+.empty-state{text-align:center;padding:36px 20px;color:var(--muted);font-family:var(--mono);font-size:12px;}
+.empty-icon{font-size:28px;margin-bottom:10px;opacity:0.25;}
+
+/* ── TERMINAL ── */
+.terminal{background:#010810;border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:22px;}
+.term-header{padding:9px 14px;background:rgba(0,0,0,0.4);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.term-dots{display:flex;gap:5px;}
+.term-dot{width:9px;height:9px;border-radius:50%;}
+.term-dot:nth-child(1){background:#ff5f56;}
+.term-dot:nth-child(2){background:#ffbd2e;}
+.term-dot:nth-child(3){background:#27c93f;}
+.term-title{font-family:var(--mono);font-size:10px;color:var(--muted);flex:1;text-align:center;}
+.term-body{padding:14px 18px;font-family:var(--mono);font-size:11px;line-height:1.9;min-height:100px;max-height:180px;overflow-y:auto;}
+.term-body::-webkit-scrollbar{width:3px;}
+.term-body::-webkit-scrollbar-thumb{background:var(--border);}
+.t-prompt{color:var(--accent2);}
+.t-ok{color:var(--accent2);}
+.t-err{color:var(--danger);}
+.t-warn{color:var(--warn);}
+.t-info{color:var(--muted);}
+.t-accent{color:var(--accent);}
+.cursor{display:inline-block;width:7px;height:13px;background:var(--accent);animation:blink 1s infinite;vertical-align:middle;margin-left:2px;}
+
+/* ── LOADING ── */
+.loading-overlay{display:none;position:fixed;inset:0;background:rgba(2,8,16,0.88);z-index:300;place-items:center;backdrop-filter:blur(5px);}
+.loading-overlay.show{display:grid;}
+.loading-box{text-align:center;padding:48px;}
+.loading-ring{width:72px;height:72px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 22px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-text{font-family:var(--display);font-size:12px;letter-spacing:3px;color:var(--accent);margin-bottom:8px;}
+.loading-sub{font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+/* ── ARCHITECTURE TAB ── */
+.arch-diagram{background:rgba(0,0,0,0.2);border:1px solid var(--border);border-radius:6px;padding:32px;position:relative;overflow:hidden;}
+.arch-diagram::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(0,212,255,0.03),transparent 60%);}
+.arch-layer{margin-bottom:24px;}
+.layer-label{font-family:var(--mono);font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;}
+.layer-row{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch;}
+.module{flex:1;min-width:130px;background:var(--panel);border:1px solid var(--border2);border-radius:3px;padding:13px 12px;position:relative;cursor:default;transition:all 0.25s;}
+.module:hover{border-color:var(--module-color,var(--accent));box-shadow:0 0 18px -5px var(--module-color,var(--accent));transform:translateY(-2px);}
+.module::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--module-color,var(--accent));}
+.module-icon{font-size:18px;margin-bottom:6px;}
+.module-name{font-family:var(--body);font-size:12px;font-weight:700;color:var(--bright);margin-bottom:3px;}
+.module-tech{font-family:var(--mono);font-size:9px;color:var(--module-color,var(--accent));opacity:0.7;}
+.module-id{position:absolute;top:7px;right:9px;font-family:var(--mono);font-size:8px;color:var(--muted);}
+.arrow-section{display:flex;justify-content:center;align-items:center;gap:16px;margin:6px 0;color:var(--muted);font-size:18px;}
+.arrow-section::before,.arrow-section::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--border2),transparent);}
+.arrow-label{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;}
+.legend-row{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;}
+.legend-item{display:flex;align-items:center;gap:7px;}
+.legend-dot{width:10px;height:10px;border-radius:2px;}
+.legend-text{font-family:var(--mono);font-size:10px;color:var(--muted);}
+
+/* ── FLOW TAB ── */
+.flow-steps{display:flex;flex-direction:column;gap:12px;}
+.flow-step-row{display:grid;grid-template-columns:48px 1fr;gap:14px;align-items:start;}
+.flow-step-num{font-family:var(--display);font-size:26px;font-weight:900;color:var(--accent);opacity:0.25;text-align:center;padding-top:12px;}
+.flow-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:16px 18px;}
+.flow-card-title{font-family:var(--body);font-size:14px;font-weight:700;color:var(--bright);margin-bottom:7px;}
+.flow-card-desc{font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:10px;}
+.flow-badge{display:inline-block;padding:2px 8px;background:rgba(0,212,255,0.07);border:1px solid rgba(0,212,255,0.18);border-radius:2px;font-family:var(--mono);font-size:9px;color:var(--accent);margin:2px 3px 2px 0;}
+.flow-badge.g{background:rgba(0,255,157,0.07);border-color:rgba(0,255,157,0.2);color:var(--accent2);}
+.flow-badge.a{background:rgba(255,179,0,0.07);border-color:rgba(255,179,0,0.2);color:var(--warn);}
+.flow-badge.v{background:rgba(167,139,250,0.07);border-color:rgba(167,139,250,0.2);color:var(--violet);}
+.flow-badge.r{background:rgba(255,60,90,0.07);border-color:rgba(255,60,90,0.2);color:var(--danger);}
+.risk-grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:20px;}
+.risk-card{padding:18px;border-radius:4px;border:1px solid;text-align:center;}
+.risk-card.high{background:rgba(255,60,90,0.07);border-color:rgba(255,60,90,0.25);}
+.risk-card.med{background:rgba(255,179,0,0.07);border-color:rgba(255,179,0,0.25);}
+.risk-card.low{background:rgba(0,255,157,0.07);border-color:rgba(0,255,157,0.25);}
+.rc-algo{font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:5px;}
+.rc-name{font-family:var(--body);font-size:14px;font-weight:700;color:var(--bright);margin-bottom:6px;}
+.rc-level{font-family:var(--display);font-size:22px;font-weight:700;}
+.high .rc-level{color:var(--danger);}
+.med .rc-level{color:var(--warn);}
+.low .rc-level{color:var(--accent2);}
+.rc-reason{font-size:11px;color:var(--muted);margin-top:5px;}
+
+/* ── MICROSERVICES TAB ── */
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px;}
+.svc-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.svc-head{padding:14px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border);background:rgba(0,0,0,0.2);}
+.svc-icon{font-size:20px;}
+.svc-name{font-family:var(--body);font-size:14px;font-weight:700;color:var(--bright);}
+.svc-port{margin-left:auto;font-family:var(--mono);font-size:10px;padding:3px 8px;background:rgba(0,212,255,0.06);border:1px solid rgba(0,212,255,0.14);border-radius:2px;color:var(--accent);}
+.svc-body{padding:14px 18px;}
+.svc-desc{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;}
+.svc-meta{display:flex;flex-direction:column;gap:5px;}
+.meta-row{display:grid;grid-template-columns:80px 1fr;gap:8px;}
+.meta-key{font-family:var(--mono);font-size:9px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;padding-top:1px;}
+.meta-val{font-family:var(--mono);font-size:10px;color:var(--text);}
+.meta-val.c{color:var(--accent);}
+.meta-val.g{color:var(--accent2);}
+.meta-val.a{color:var(--warn);}
+.pill-row{display:flex;flex-wrap:wrap;gap:4px;}
+.pill{padding:2px 7px;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:20px;font-size:9px;font-family:var(--mono);color:var(--muted);}
+
+/* ── DATABASE TAB ── */
+.db-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;}
+.db-card{background:var(--panel);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.db-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.db-accent{width:3px;height:18px;border-radius:2px;background:var(--acc,var(--accent));}
+.db-name{font-family:var(--body);font-size:13px;font-weight:700;color:var(--bright);}
+.db-type{margin-left:auto;font-family:var(--mono);font-size:9px;color:var(--muted);}
+.db-body{padding:12px 16px;}
+.db-table{width:100%;border-collapse:collapse;}
+.db-table th{font-family:var(--mono);font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);padding:5px 7px;text-align:left;border-bottom:1px solid var(--border);}
+.db-table td{font-family:var(--mono);font-size:10px;color:var(--text);padding:5px 7px;border-bottom:1px solid rgba(13,34,68,0.4);}
+.db-table td:first-child{color:var(--accent);}
+.db-table td:nth-child(2){color:var(--accent2);}
+.db-table td:nth-child(3){color:var(--warn);font-size:9px;}
+.db-table tr:last-child td{border-bottom:none;}
+
+/* ── API TAB ── */
+.api-group{margin-bottom:28px;}
+.api-group-title{font-family:var(--body);font-size:13px;font-weight:700;color:var(--bright);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+.endpoint-list{display:flex;flex-direction:column;gap:5px;}
+.endpoint{display:grid;grid-template-columns:62px 1fr auto;align-items:center;gap:10px;padding:9px 14px;background:var(--panel);border:1px solid var(--border);border-radius:3px;transition:border-color 0.2s;}
+.endpoint:hover{border-color:rgba(0,212,255,0.3);}
+.method{font-family:var(--mono);font-size:10px;font-weight:bold;text-align:center;padding:2px 5px;border-radius:2px;}
+.GET{background:rgba(0,230,118,0.1);color:var(--accent2);}
+.POST{background:rgba(0,212,255,0.1);color:var(--accent);}
+.DELETE{background:rgba(255,60,90,0.1);color:var(--danger);}
+.PUT{background:rgba(255,179,0,0.1);color:var(--warn);}
+.WS{background:rgba(167,139,250,0.1);color:var(--violet);}
+.endpoint-path{font-family:var(--mono);font-size:11px;color:var(--text);}
+.endpoint-desc{font-size:11px;color:var(--muted);text-align:right;}
+
+/* ── COMMS TAB ── */
+.comms-table{width:100%;border-collapse:collapse;}
+.comms-table th{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:10px 14px;text-align:left;border-bottom:2px solid var(--border);background:var(--bg2);}
+.comms-table td{font-size:11px;color:var(--text);padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top;}
+.comms-table td:first-child{font-family:var(--mono);color:var(--accent);font-size:10px;white-space:nowrap;}
+.comms-table td:nth-child(2){color:var(--muted);font-size:10px;white-space:nowrap;}
+.comms-table tr:hover td{background:rgba(0,212,255,0.02);}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+
+/* ── DOCKER TAB ── */
+.docker-code{background:#010810;border:1px solid var(--border);border-radius:6px;padding:22px;overflow-x:auto;}
+.docker-code pre{font-family:var(--mono);font-size:11px;line-height:1.9;color:var(--text);white-space:pre;}
+.dc-c{color:#2a4a6a;}
+.dc-k{color:var(--accent);}
+.dc-v{color:var(--accent2);}
+.dc-s{color:var(--warn);}
+.dir-tree{font-family:var(--mono);font-size:11px;line-height:2;color:var(--muted);}
+.dir-tree .c{color:var(--accent);}
+.dir-tree .f{color:var(--accent2);}
+.dir-tree .n{color:var(--warn);}
+@media(max-width:1100px){
+  .summary-grid{grid-template-columns:repeat(2,1fr);}
+  .grid-2,.grid-3,.two-col{grid-template-columns:1fr;}
+  .risk-grid-3{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- Loading -->
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-box">
+    <div class="loading-ring"></div>
+    <div class="loading-text">SCANNING NETWORK</div>
+    <div class="loading-sub" id="loadingStatus">Initializing quantum risk assessment...</div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">PQC TOOLKIT</div>
+      <div class="logo-sub">POST-QUANTUM CRYPTOGRAPHY MIGRATION COMMAND CENTER</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div class="status-pill">
+      <div class="status-dot" id="apiDot"></div>
+      <span id="apiStatus">CONNECTING...</span>
+    </div>
+    <button class="scan-btn" id="scanBtn" onclick="runFullScan()">⬡ RUN SCAN</button>
+  </div>
+</header>
+
+<!-- Nav Tabs -->
+<nav>
+  <div class="tab active" onclick="showTab('dashboard',this)">⬡ Live Dashboard</div>
+  <div class="tab" onclick="showTab('architecture',this)">◈ Architecture</div>
+  <div class="tab" onclick="showTab('dataflow',this)">⟳ Data Flow</div>
+  <div class="tab" onclick="showTab('services',this)">⚙ Microservices</div>
+  <div class="tab" onclick="showTab('database',this)">🗄 Database</div>
+  <div class="tab" onclick="showTab('api',this)">⬡ API Endpoints</div>
+  <div class="tab" onclick="showTab('comms',this)">⇄ Module Comms</div>
+  <div class="tab" onclick="showTab('docker',this)">🐳 Docker Setup</div>
+</nav>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB 1: LIVE DASHBOARD                       -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="dashboard" class="section active">
+
+  <div class="alert-banner" id="alertBanner">
+    <span>⚠</span><span id="alertText">Cannot reach scanner API at localhost:8000 — ensure Docker is running</span>
+  </div>
+
+  <div class="timestamp" id="scanTimestamp">NO SCAN DATA — CLICK "RUN SCAN" TO BEGIN</div>
+
+  <div class="summary-grid">
+    <div class="stat-card"><div class="stat-label">Targets Scanned</div><div class="stat-value" id="statTargets">—</div><div class="stat-sub" id="statTargetsSub">awaiting scan</div></div>
+    <div class="stat-card danger"><div class="stat-label">Quantum Vulnerable</div><div class="stat-value" id="statVuln">—</div><div class="stat-sub" id="statVulnSub">awaiting scan</div></div>
+    <div class="stat-card warn"><div class="stat-label">Critical Risk</div><div class="stat-value" id="statCritical">—</div><div class="stat-sub" id="statCriticalSub">awaiting scan</div></div>
+    <div class="stat-card ok"><div class="stat-label">Migration LOE</div><div class="stat-value" id="statLOE">—</div><div class="stat-sub">engineer-days</div></div>
+  </div>
+
+  <div class="terminal">
+    <div class="term-header">
+      <div class="term-dots"><div class="term-dot"></div><div class="term-dot"></div><div class="term-dot"></div></div>
+      <div class="term-title">pqc-scanner — live log</div>
+    </div>
+    <div class="term-body" id="termBody">
+      <div><span class="t-prompt">scanner@pqc-lab:~$</span> <span style="color:var(--text)">./pqc-toolkit --mode interactive</span></div>
+      <div><span class="t-info">PQC Migration Toolkit v1.0.0 — Automated Quantum Risk Assessment</span></div>
+      <div><span class="t-info">Target network: 172.28.0.0/24 · API: http://localhost:8000</span></div>
+      <div><span class="t-accent">Ready. Click "RUN SCAN" to begin full pipeline.</span></div>
+      <div><span class="t-prompt">scanner@pqc-lab:~$</span> <span class="cursor"></span></div>
+    </div>
+  </div>
+
+  <div class="grid-3">
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">⬡ Network Asset Map</div><div class="panel-badge" id="hostCount">0 HOSTS</div></div>
+      <div class="panel-body">
+        <div class="host-list" id="hostList"><div class="empty-state"><div class="empty-icon">◈</div>Run scan to discover network assets</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">◈ Risk Distribution</div></div>
+      <div class="panel-body">
+        <div id="scoreRingWrap" class="score-ring-wrap" style="display:none">
+          <div class="score-ring">
+            <svg viewBox="0 0 110 110"><circle cx="55" cy="55" r="46" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="9"/><circle cx="55" cy="55" r="46" fill="none" stroke="#ff3c5a" stroke-width="9" stroke-dasharray="289" stroke-dashoffset="289" id="riskCircle" style="transition:stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1)"/></svg>
+            <div class="score-ring-val"><div class="score-num" id="avgScore">—</div><div class="score-lbl">AVG RISK</div></div>
+          </div>
+        </div>
+        <div class="risk-meter-wrap">
+          <div class="risk-item"><div class="risk-item-label">CRITICAL</div><div class="risk-bar-track"><div class="risk-bar-fill red" id="barCritical"></div></div><div class="risk-count" style="color:var(--danger)" id="cntCritical">0</div></div>
+          <div class="risk-item"><div class="risk-item-label">HIGH</div><div class="risk-bar-track"><div class="risk-bar-fill orange" id="barHigh"></div></div><div class="risk-count" style="color:#ff6d00" id="cntHigh">0</div></div>
+          <div class="risk-item"><div class="risk-item-label">MEDIUM</div><div class="risk-bar-track"><div class="risk-bar-fill yellow" id="barMedium"></div></div><div class="risk-count" style="color:var(--warn)" id="cntMedium">0</div></div>
+          <div class="risk-item"><div class="risk-item-label">LOW</div><div class="risk-bar-track"><div class="risk-bar-fill green" id="barLow"></div></div><div class="risk-count" style="color:var(--accent2)" id="cntLow">0</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">⟳ Migration Roadmap</div><div class="panel-badge" id="totalLOE">0 ENGINEER-DAYS</div></div>
+      <div class="panel-body"><div class="migration-list" id="migrationList"><div class="empty-state"><div class="empty-icon">⟳</div>Migration plan appears after scan</div></div></div>
+    </div>
+    <div class="panel">
+      <div class="panel-header"><div class="panel-title">⚛ Quantum Threat Simulation</div></div>
+      <div class="panel-body"><div class="sim-grid" id="algoSimGrid"><div class="empty-state"><div class="empty-icon">⚛</div>Shor's algorithm analysis pending</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB 2: ARCHITECTURE                         -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="architecture" class="section">
+  <div class="section-heading">System Architecture Diagram</div>
+  <div class="section-desc">Layered microservice architecture · 9 modules · FastAPI gateway · React frontend · Docker-native</div>
+
+  <div class="arch-diagram">
+    <div class="arch-layer">
+      <div class="layer-label">⬡ External / Simulated Company Network (Docker Bridge 172.28.0.0/24)</div>
+      <div class="layer-row">
+        <div class="module" style="--module-color:#4a6080"><div class="module-id">NET-01</div><div class="module-icon">🖥️</div><div class="module-name">nginx-web</div><div class="module-tech">RSA-2048 · TLS 1.2+1.3</div></div>
+        <div class="module" style="--module-color:#4a6080"><div class="module-id">NET-02</div><div class="module-icon">🔌</div><div class="module-name">api-server</div><div class="module-tech">ECDSA-P256 · TLS 1.3</div></div>
+        <div class="module" style="--module-color:#4a6080"><div class="module-id">NET-03</div><div class="module-icon">🗄️</div><div class="module-name">postgres-db</div><div class="module-tech">RSA-4096 · mutual TLS</div></div>
+        <div class="module" style="--module-color:#4a6080"><div class="module-id">NET-04</div><div class="module-icon">📊</div><div class="module-name">monitoring</div><div class="module-tech">Prometheus · no TLS</div></div>
+        <div class="module" style="--module-color:#4a6080"><div class="module-id">NET-05</div><div class="module-icon">📈</div><div class="module-name">grafana</div><div class="module-tech">HTTP proxy · :3001</div></div>
+      </div>
+    </div>
+    <div class="arrow-section"><span class="arrow-label">NMAP SCANS · SSLSCAN PROBES · TCP/IP</span></div>
+    <div class="arch-layer">
+      <div class="layer-label">⬡ Layer 1 — Discovery & Scanning</div>
+      <div class="layer-row">
+        <div class="module" style="--module-color:#00d4ff"><div class="module-id">MOD-01</div><div class="module-icon">🔍</div><div class="module-name">Network Scanner</div><div class="module-tech">python-nmap · scapy · :8001</div></div>
+        <div class="module" style="--module-color:#00d4ff"><div class="module-id">MOD-02</div><div class="module-icon">🔐</div><div class="module-name">Crypto Discovery Engine</div><div class="module-tech">OpenSSL · sslscan · cryptography · :8002</div></div>
+      </div>
+    </div>
+    <div class="arrow-section"><span class="arrow-label">SCAN RESULTS JSON → RABBITMQ / REST</span></div>
+    <div class="arch-layer">
+      <div class="layer-label">⬡ Layer 2 — Analysis & Simulation</div>
+      <div class="layer-row">
+        <div class="module" style="--module-color:#ff3c5a"><div class="module-id">MOD-03</div><div class="module-icon">⚠️</div><div class="module-name">Risk Analysis Engine</div><div class="module-tech">NIST FIPS · CVE DB · :8003</div></div>
+        <div class="module" style="--module-color:#f50057"><div class="module-id">MOD-04</div><div class="module-icon">⚛️</div><div class="module-name">Quantum Risk Simulator</div><div class="module-tech">liboqs · Shor/Grover · :8004</div></div>
+        <div class="module" style="--module-color:#a78bfa"><div class="module-id">MOD-05</div><div class="module-icon">📋</div><div class="module-name">Migration Engine</div><div class="module-tech">Kyber · Dilithium · Falcon · :8005</div></div>
+      </div>
+    </div>
+    <div class="arrow-section"><span class="arrow-label">ANALYSIS EVENTS → MESSAGE BUS → ORCHESTRATOR</span></div>
+    <div class="arch-layer">
+      <div class="layer-label">⬡ Layer 3 — Operations & Monitoring</div>
+      <div class="layer-row">
+        <div class="module" style="--module-color:#00ff9d"><div class="module-id">MOD-06</div><div class="module-icon">🔀</div><div class="module-name">Hybrid Crypto Demo</div><div class="module-tech">liboqs + OpenSSL · TLS 1.3 · :8006</div></div>
+        <div class="module" style="--module-color:#ffb300"><div class="module-id">MOD-07</div><div class="module-icon">📊</div><div class="module-name">Performance Monitor</div><div class="module-tech">psutil · prometheus · Grafana · :8007</div></div>
+        <div class="module" style="--module-color:#ff6d00"><div class="module-id">MOD-08</div><div class="module-icon">↩️</div><div class="module-name">Rollback System</div><div class="module-tech">config snapshots · git · :8008</div></div>
+      </div>
+    </div>
+    <div class="arrow-section"><span class="arrow-label">WEBSOCKET LIVE FEED · REST AGGREGATION</span></div>
+    <div class="arch-layer">
+      <div class="layer-label">⬡ Layer 4 — API Gateway (current: pqc-scanner :8000)</div>
+      <div class="layer-row">
+        <div class="module" style="--module-color:#1565ff;flex:none;width:100%"><div class="module-id">GW-01</div><div class="module-icon">🚪</div><div class="module-name">FastAPI Gateway Orchestrator</div><div class="module-tech">FastAPI · Celery · Redis cache · JWT auth · Rate limiting · :8000</div></div>
+      </div>
+    </div>
+    <div class="arrow-section"><span class="arrow-label">REST + WEBSOCKET</span></div>
+    <div class="arch-layer">
+      <div class="layer-label">⬡ Layer 5 — Presentation & Infrastructure</div>
+      <div class="layer-row">
+        <div class="module" style="--module-color:#00d4ff;flex:none;min-width:220px"><div class="module-id">UI-01</div><div class="module-icon">🖥️</div><div class="module-name">Security Dashboard</div><div class="module-tech">React · Recharts · D3.js · Tailwind · :3000</div></div>
+        <div class="module" style="--module-color:#4a6080;max-width:160px"><div class="module-id">INFRA-01</div><div class="module-icon">🐰</div><div class="module-name">RabbitMQ</div><div class="module-tech">Message broker · :5672</div></div>
+        <div class="module" style="--module-color:#4a6080;max-width:160px"><div class="module-id">INFRA-02</div><div class="module-icon">⚡</div><div class="module-name">Redis Cache</div><div class="module-tech">Cache + pub/sub · :6379</div></div>
+        <div class="module" style="--module-color:#4a6080;max-width:160px"><div class="module-id">INFRA-03</div><div class="module-icon">🐘</div><div class="module-name">PostgreSQL</div><div class="module-tech">Primary store · :5432</div></div>
+        <div class="module" style="--module-color:#4a6080;max-width:160px"><div class="module-id">INFRA-04</div><div class="module-icon">🔶</div><div class="module-name">InfluxDB</div><div class="module-tech">Time-series · :8086</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-heading" style="font-size:11px;margin-bottom:12px">Module Color Legend</div>
+  <div class="legend-row">
+    <div class="legend-item"><div class="legend-dot" style="background:#00d4ff"></div><span class="legend-text">Discovery / Scanning</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff3c5a"></div><span class="legend-text">Risk Analysis</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div><span class="legend-text">Migration Engine</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#00ff9d"></div><span class="legend-text">Crypto Demo</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ffb300"></div><span class="legend-text">Performance</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#ff6d00"></div><span class="legend-text">Rollback</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#1565ff"></div><span class="legend-text">API Gateway</span></div>
+    <div class="legend-item"><div class="legend-dot" style="background:#4a6080"></div><span class="legend-text">Infrastructure / Targets</span></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB 3: DATA FLOW                            -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="dataflow" class="section">
+  <div class="section-heading">End-to-End Data Flow</div>
+  <div class="section-desc">10-stage pipeline from network scan initiation to dashboard visualization</div>
+  <div class="flow-steps">
+    <div class="flow-step-row"><div class="flow-step-num">01</div><div class="flow-card"><div class="flow-card-title">🖥️ User Initiates Scan via Dashboard</div><div class="flow-card-desc">User clicks RUN SCAN. React sends <code style="font-family:var(--mono);color:var(--accent)">POST /scan-lab</code> to FastAPI Gateway with target config. Gateway returns job_id immediately (async).</div><span class="flow-badge">React :3000</span><span class="flow-badge">→ FastAPI :8000</span><span class="flow-badge a">JWT Auth</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">02</div><div class="flow-card"><div class="flow-card-title">🚪 Gateway Dispatches Celery Task</div><div class="flow-card-desc">FastAPI validates request, creates a ScanJob record in PostgreSQL with status QUEUED, publishes task to Celery queue (backed by Redis). Returns job_id immediately.</div><span class="flow-badge">FastAPI :8000</span><span class="flow-badge">→ Redis :6379</span><span class="flow-badge g">PostgreSQL write</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">03</div><div class="flow-card"><div class="flow-card-title">🔍 Network Scanner Executes Nmap</div><div class="flow-card-desc">Network Scanner picks up the task and runs <code style="font-family:var(--mono);color:var(--accent)">nmap -sV --script ssl-enum-ciphers</code>. Discovers open ports, services, TLS versions. Results normalized to HostDiscovery schema.</div><span class="flow-badge">Nmap subprocess</span><span class="flow-badge g">→ HostDiscovery JSON</span><span class="flow-badge">→ RabbitMQ</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">04</div><div class="flow-card"><div class="flow-card-title">🔐 Crypto Discovery Engine Probes Each Host</div><div class="flow-card-desc">Consumes HostDiscovery events. For each TLS port runs sslscan and OpenSSL s_client to extract cipher suites, certificate chain (key size, algorithm, validity), TLS version, HSTS, OCSP. Persisted as CryptoProfile.</div><span class="flow-badge">RabbitMQ consumer</span><span class="flow-badge">sslscan + OpenSSL</span><span class="flow-badge g">→ CryptoProfile DB</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">05</div><div class="flow-card"><div class="flow-card-title">⚠️ Risk Analysis Engine Scores Each Profile</div><div class="flow-card-desc">Scores each algorithm against NIST quantum-safe guidelines using CVSS-Q composite model. RSA/ECDSA → CRITICAL (Shor), AES-128 → HIGH (Grover), AES-256 → LOW. Outputs RiskReport per host.</div><span class="flow-badge r">RSA-2048 → CRITICAL</span><span class="flow-badge a">AES-128 → HIGH</span><span class="flow-badge g">AES-256 → LOW</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">06</div><div class="flow-card"><div class="flow-card-title">⚛️ Quantum Risk Simulator Runs PQC Benchmarks</div><div class="flow-card-desc">Uses liboqs to benchmark CRYSTALS-Kyber (KEM) and Dilithium/Falcon (signatures). Measures keygen/encap/decap latency in μs. Compares against classical counterpart. RSA keygen: 1800μs → Kyber: 44μs (41x faster).</div><span class="flow-badge v">liboqs Kyber</span><span class="flow-badge v">Dilithium</span><span class="flow-badge v">Falcon</span><span class="flow-badge">→ SimulationResult</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">07</div><div class="flow-card"><div class="flow-card-title">📋 Migration Engine Generates Roadmap</div><div class="flow-card-desc">Aggregates RiskReport + SimulationResult. Produces prioritized migration plan: RSA-2048 → Kyber-1024 for KEM, ECDSA → Dilithium3 for signing. Considers hybrid mode (classical + PQC simultaneously) for backward compatibility.</div><span class="flow-badge g">→ MigrationPlan</span><span class="flow-badge a">Priority queue</span><span class="flow-badge">Hybrid mode flag</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">08</div><div class="flow-card"><div class="flow-card-title">🔀 Hybrid Crypto Demo Live TLS Handshake</div><div class="flow-card-desc">On request, performs live hybrid TLS 1.3 using OQS-provider for OpenSSL. Demonstrates X25519+Kyber768 hybrid key exchange in real-time. Captures packet bytes, handshake latency, certificate chain for comparison.</div><span class="flow-badge g">OQS-provider</span><span class="flow-badge">Live handshake</span><span class="flow-badge a">→ Metrics stream</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">09</div><div class="flow-card"><div class="flow-card-title">📊 Performance Monitor Streams Metrics</div><div class="flow-card-desc">psutil collects CPU/memory/network per container. Prometheus scrapes /metrics every 15s. Results pushed to InfluxDB. Performance Monitor exposes WebSocket ws://gateway:8000/ws/metrics — React subscribes for live charts.</div><span class="flow-badge a">psutil → Prometheus</span><span class="flow-badge">→ InfluxDB</span><span class="flow-badge g">→ WebSocket → React</span></div></div>
+    <div class="flow-step-row"><div class="flow-step-num">10</div><div class="flow-card"><div class="flow-card-title">↩️ Rollback Snapshots Before Migration</div><div class="flow-card-desc">Before any migration step executes, Rollback System saves config snapshot (TLS config, cert store, cipher suites) to PostgreSQL JSONB tagged with snapshot_id. On rollback request, restores config and re-issues certs. Writes audit log.</div><span class="flow-badge">Snapshot JSONB</span><span class="flow-badge r">→ Rollback trigger</span><span class="flow-badge g">Audit log</span></div></div>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-heading" style="font-size:11px;margin-bottom:16px">Quantum Risk Classification</div>
+  <div class="risk-grid-3">
+    <div class="risk-card high"><div class="rc-algo">KEY EXCHANGE / SIGNATURE</div><div class="rc-name">RSA, ECDSA, DH, ECDH</div><div class="rc-level">CRITICAL</div><div class="rc-reason">Broken by Shor's algorithm. Key size is irrelevant — a quantum computer solves RSA-2048 and RSA-4096 equally fast.</div></div>
+    <div class="risk-card med"><div class="rc-algo">SYMMETRIC / HASH</div><div class="rc-name">AES-128, SHA-256</div><div class="rc-level">HIGH</div><div class="rc-reason">Grover's algorithm halves effective key length. AES-128 becomes equivalent to ~64-bit classical security.</div></div>
+    <div class="risk-card low"><div class="rc-algo">SYMMETRIC / HASH</div><div class="rc-name">AES-256, SHA-384/512</div><div class="rc-level">LOW</div><div class="rc-reason">Grover's impact is manageable. AES-256 retains ~128-bit quantum security — acceptable for post-quantum era.</div></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB 4: MICROSERVICES                        -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="services" class="section">
+  <div class="section-heading">Microservice Structure</div>
+  <div class="section-desc">Each module runs as an independent Docker container with its own FastAPI application and health endpoint</div>
+  <div class="svc-grid">
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #00d4ff"><div class="svc-icon">🔍</div><div class="svc-name">Network Scanner</div><div class="svc-port">:8001</div></div><div class="svc-body"><div class="svc-desc">Orchestrates network discovery using python-nmap. Runs SYN scans, version detection, OS fingerprinting. Async parallel scanning of multiple subnets.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">Python 3.11 · FastAPI · python-nmap · scapy</div></div><div class="meta-row"><div class="meta-key">REQUIRES</div><div class="meta-val">Nmap binary · NET_ADMIN capability</div></div><div class="meta-row"><div class="meta-key">OUTPUT</div><div class="meta-val g">HostDiscovery events → RabbitMQ</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">PostgreSQL</span><span class="pill">RabbitMQ</span><span class="pill">Redis</span></div></div></div></div></div>
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #00d4ff"><div class="svc-icon">🔐</div><div class="svc-name">Crypto Discovery Engine</div><div class="svc-port">:8002</div></div><div class="svc-body"><div class="svc-desc">Deep-inspects TLS/SSL on discovered hosts. Parses X.509 certs, extracts cipher suites, checks HSTS, OCSP, CT. Also scans SSH host keys, SMTPS, IMAPS.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">Python · cryptography · sslscan · pyOpenSSL</div></div><div class="meta-row"><div class="meta-key">OUTPUT</div><div class="meta-val g">CryptoProfile → PostgreSQL + RabbitMQ</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">Scanner</span><span class="pill">RabbitMQ</span><span class="pill">PostgreSQL</span></div></div></div></div></div>
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #ff3c5a"><div class="svc-icon">⚠️</div><div class="svc-name">Risk Analysis Engine</div><div class="svc-port">:8003</div></div><div class="svc-body"><div class="svc-desc">Scores cryptographic assets against NIST quantum-safe guidelines. Computes composite quantum risk score (0–100) using CVSS-Q model considering algorithm, key size, context, and quantum timeline.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">Python · pandas · NIST DB · CVE feeds</div></div><div class="meta-row"><div class="meta-key">SCORING</div><div class="meta-val">CVSS-Q v1.0 composite model</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">CryptoEngine</span><span class="pill">RabbitMQ</span><span class="pill">PostgreSQL</span></div></div></div></div></div>
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #f50057"><div class="svc-icon">⚛️</div><div class="svc-name">Quantum Risk Simulator</div><div class="svc-port">:8004</div></div><div class="svc-body"><div class="svc-desc">Core PQC simulation using liboqs. Benchmarks NIST-standardized KEM and signature algorithms, models Shor/Grover attack complexity, generates side-by-side performance comparisons.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">Python · liboqs-python · oqs-provider</div></div><div class="meta-row"><div class="meta-key">ALGORITHMS</div><div class="meta-val">Kyber · Dilithium · Falcon · SPHINCS+</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">RiskEngine</span><span class="pill">RabbitMQ</span><span class="pill">InfluxDB</span></div></div></div></div></div>
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #a78bfa"><div class="svc-icon">📋</div><div class="svc-name">Migration Recommendation Engine</div><div class="svc-port">:8005</div></div><div class="svc-body"><div class="svc-desc">Generates actionable migration roadmap from classical to PQC. Prioritizes by risk score, estimates LOE, suggests hybrid transitional mode, produces diff-style config changes for nginx/openssl.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">Python · Jinja2 · PyYAML · diff-lib</div></div><div class="meta-row"><div class="meta-key">ARTIFACTS</div><div class="meta-val">nginx.conf diffs · openssl.cnf patches</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">RiskEngine</span><span class="pill">Simulator</span><span class="pill">PostgreSQL</span></div></div></div></div></div>
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #00ff9d"><div class="svc-icon">🔀</div><div class="svc-name">Hybrid Crypto Demonstration</div><div class="svc-port">:8006</div></div><div class="svc-body"><div class="svc-desc">Live demonstration using OQS-OpenSSL provider. Shows X25519+Kyber768 hybrid KEM in action with packet-level visualization. Proves classical+PQC can coexist during migration.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">Python · oqs-provider · OpenSSL 3.x · pyshark</div></div><div class="meta-row"><div class="meta-key">DEMO</div><div class="meta-val">X25519+Kyber768 · P256+Kyber512</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">liboqs</span><span class="pill">OpenSSL 3.x</span><span class="pill">Redis WS</span></div></div></div></div></div>
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #ffb300"><div class="svc-icon">📊</div><div class="svc-name">Performance Monitor</div><div class="svc-port">:8007</div></div><div class="svc-body"><div class="svc-desc">Collects system and crypto operation performance metrics. psutil for system telemetry, custom crypto benchmarks, Prometheus exporter, InfluxDB time-series for historical analysis.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">Python · psutil · prometheus-client · influxdb</div></div><div class="meta-row"><div class="meta-key">METRICS</div><div class="meta-val">CPU · RAM · Net I/O · Crypto latency · TPS</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">psutil</span><span class="pill">InfluxDB</span><span class="pill">Prometheus</span></div></div></div></div></div>
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #ff6d00"><div class="svc-icon">↩️</div><div class="svc-name">Rollback System</div><div class="svc-port">:8008</div></div><div class="svc-body"><div class="svc-desc">Manages pre-migration configuration snapshots and rollback. Takes atomic snapshots of TLS configs, certificate stores, cipher suite policies before any migration step.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">Python · GitPython · tarfile · cryptography</div></div><div class="meta-row"><div class="meta-key">STORAGE</div><div class="meta-val">PostgreSQL JSONB + /snapshots volume</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">PostgreSQL</span><span class="pill">MigrationEngine</span><span class="pill">Redis</span></div></div></div></div></div>
+    <div class="svc-card"><div class="svc-head" style="border-top:2px solid #00d4ff"><div class="svc-icon">🖥️</div><div class="svc-name">Security Dashboard (React)</div><div class="svc-port">:3000</div></div><div class="svc-body"><div class="svc-desc">React SPA served by Nginx. Visualizes network topology, crypto risk heatmaps, PQC benchmark comparisons, migration timeline, and live performance metrics via WebSocket.</div><div class="svc-meta"><div class="meta-row"><div class="meta-key">STACK</div><div class="meta-val c">React 18 · Vite · Recharts · D3.js · Tailwind</div></div><div class="meta-row"><div class="meta-key">CHARTS</div><div class="meta-val g">Risk heatmap · Timeline · Crypto benchmark radar</div></div><div class="meta-row"><div class="meta-key">DEPS</div><div class="pill-row"><span class="pill">FastAPI :8000</span><span class="pill">WebSocket</span><span class="pill">JWT</span></div></div></div></div></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB 5: DATABASE                             -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="database" class="section">
+  <div class="section-heading">Database Design</div>
+  <div class="section-desc">PostgreSQL as primary store · InfluxDB for time-series metrics · Redis for caching and pub/sub</div>
+  <div class="db-grid">
+    <div class="db-card"><div class="db-head"><div class="db-accent" style="--acc:#00d4ff"></div><div class="db-name">scan_jobs</div><div class="db-type">PostgreSQL</div></div><div class="db-body"><table class="db-table"><tr><th>Column</th><th>Type</th><th>Notes</th></tr><tr><td>id</td><td>uuid</td><td>PK, auto-generated</td></tr><tr><td>target_range</td><td>cidr</td><td>e.g. 172.28.0.0/24</td></tr><tr><td>status</td><td>enum</td><td>QUEUED|RUNNING|DONE|ERROR</td></tr><tr><td>scan_options</td><td>jsonb</td><td>nmap flags, timeout, ports</td></tr><tr><td>created_at</td><td>timestamptz</td><td>indexed</td></tr><tr><td>created_by</td><td>uuid</td><td>FK → users.id</td></tr></table></div></div>
+    <div class="db-card"><div class="db-head"><div class="db-accent" style="--acc:#00d4ff"></div><div class="db-name">host_discoveries</div><div class="db-type">PostgreSQL</div></div><div class="db-body"><table class="db-table"><tr><th>Column</th><th>Type</th><th>Notes</th></tr><tr><td>id</td><td>uuid</td><td>PK</td></tr><tr><td>scan_job_id</td><td>uuid</td><td>FK → scan_jobs</td></tr><tr><td>ip_address</td><td>inet</td><td>indexed</td></tr><tr><td>hostname</td><td>text</td><td>nullable</td></tr><tr><td>open_ports</td><td>jsonb</td><td>[{port, proto, service}]</td></tr><tr><td>discovered_at</td><td>timestamptz</td><td></td></tr></table></div></div>
+    <div class="db-card"><div class="db-head"><div class="db-accent" style="--acc:#00d4ff"></div><div class="db-name">crypto_profiles</div><div class="db-type">PostgreSQL</div></div><div class="db-body"><table class="db-table"><tr><th>Column</th><th>Type</th><th>Notes</th></tr><tr><td>id</td><td>uuid</td><td>PK</td></tr><tr><td>host_id</td><td>uuid</td><td>FK → host_discoveries</td></tr><tr><td>tls_version</td><td>text</td><td>TLSv1.2, TLSv1.3</td></tr><tr><td>cipher_suites</td><td>text[]</td><td>array of cipher strings</td></tr><tr><td>key_algorithm</td><td>text</td><td>RSA, EC, Ed25519</td></tr><tr><td>key_size</td><td>int</td><td>bits</td></tr><tr><td>cert_expiry</td><td>date</td><td></td></tr><tr><td>hsts_enabled</td><td>bool</td><td></td></tr></table></div></div>
+    <div class="db-card"><div class="db-head"><div class="db-accent" style="--acc:#ff3c5a"></div><div class="db-name">risk_reports</div><div class="db-type">PostgreSQL</div></div><div class="db-body"><table class="db-table"><tr><th>Column</th><th>Type</th><th>Notes</th></tr><tr><td>id</td><td>uuid</td><td>PK</td></tr><tr><td>crypto_profile_id</td><td>uuid</td><td>FK</td></tr><tr><td>quantum_risk_score</td><td>numeric(5,2)</td><td>0–100</td></tr><tr><td>risk_level</td><td>enum</td><td>CRITICAL|HIGH|MED|LOW</td></tr><tr><td>shor_vulnerable</td><td>bool</td><td>asymmetric algorithms</td></tr><tr><td>grover_vulnerable</td><td>bool</td><td>symmetric / hash</td></tr><tr><td>estimated_threat_year</td><td>int</td><td>quantum threat ETA</td></tr></table></div></div>
+    <div class="db-card"><div class="db-head"><div class="db-accent" style="--acc:#f50057"></div><div class="db-name">simulations</div><div class="db-type">PostgreSQL</div></div><div class="db-body"><table class="db-table"><tr><th>Column</th><th>Type</th><th>Notes</th></tr><tr><td>id</td><td>uuid</td><td>PK</td></tr><tr><td>classical_algo</td><td>text</td><td>RSA-2048, ECDSA-P256</td></tr><tr><td>pqc_algo</td><td>text</td><td>Kyber1024, Dilithium3</td></tr><tr><td>keygen_us</td><td>numeric</td><td>microseconds</td></tr><tr><td>pk_size_bytes</td><td>int</td><td>public key size</td></tr><tr><td>overhead_pct</td><td>numeric</td><td>size overhead vs classical</td></tr><tr><td>run_at</td><td>timestamptz</td><td></td></tr></table></div></div>
+    <div class="db-card"><div class="db-head"><div class="db-accent" style="--acc:#a78bfa"></div><div class="db-name">migration_plans</div><div class="db-type">PostgreSQL</div></div><div class="db-body"><table class="db-table"><tr><th>Column</th><th>Type</th><th>Notes</th></tr><tr><td>id</td><td>uuid</td><td>PK</td></tr><tr><td>scan_job_id</td><td>uuid</td><td>FK</td></tr><tr><td>status</td><td>enum</td><td>DRAFT|APPROVED|IN_PROGRESS|DONE</td></tr><tr><td>hybrid_mode</td><td>bool</td><td>classical+PQC simultaneously</td></tr><tr><td>estimated_loe_days</td><td>int</td><td>level of effort</td></tr><tr><td>config_diffs</td><td>jsonb</td><td>nginx/openssl patches</td></tr><tr><td>approved_by</td><td>uuid</td><td>FK → users.id</td></tr></table></div></div>
+    <div class="db-card"><div class="db-head"><div class="db-accent" style="--acc:#ff6d00"></div><div class="db-name">snapshots</div><div class="db-type">PostgreSQL</div></div><div class="db-body"><table class="db-table"><tr><th>Column</th><th>Type</th><th>Notes</th></tr><tr><td>id</td><td>uuid</td><td>PK</td></tr><tr><td>migration_plan_id</td><td>uuid</td><td>FK</td></tr><tr><td>snapshot_type</td><td>enum</td><td>TLS_CONFIG|CERT_STORE</td></tr><tr><td>config_state</td><td>jsonb</td><td>full config snapshot</td></tr><tr><td>checksum</td><td>text</td><td>SHA-256 of archive</td></tr><tr><td>rolled_back_at</td><td>timestamptz</td><td>nullable</td></tr></table></div></div>
+    <div class="db-card"><div class="db-head"><div class="db-accent" style="--acc:#ffb300"></div><div class="db-name">metrics (InfluxDB)</div><div class="db-type">Time-Series</div></div><div class="db-body"><table class="db-table"><tr><th>Measurement</th><th>Tags</th><th>Fields</th></tr><tr><td>system_metrics</td><td>host, service</td><td>cpu_pct, mem_pct, net_rx, net_tx</td></tr><tr><td>crypto_bench</td><td>algo, operation</td><td>latency_us, throughput_ops</td></tr><tr><td>tls_handshake</td><td>host, cipher</td><td>duration_ms, bytes_exchanged</td></tr><tr><td>scan_progress</td><td>scan_id</td><td>hosts_scanned, pct_complete</td></tr></table></div></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB 6: API ENDPOINTS                        -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="api" class="section">
+  <div class="section-heading">API Endpoints</div>
+  <div class="section-desc">All served through FastAPI Gateway at :8000 · Current lab scanner lives at http://localhost:8000/docs</div>
+  <div class="api-group"><div class="api-group-title">🔐 Authentication</div><div class="endpoint-list"><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/api/v1/auth/login</span><span class="endpoint-desc">Obtain JWT token</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/api/v1/auth/refresh</span><span class="endpoint-desc">Refresh JWT token</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/api/v1/auth/logout</span><span class="endpoint-desc">Revoke token</span></div></div></div>
+  <div class="api-group"><div class="api-group-title">🔍 Network Scanner (Live in Docker Lab)</div><div class="endpoint-list"><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/scan-network</span><span class="endpoint-desc">Scan 172.28.0.0/24 for hosts</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/analyze-crypto</span><span class="endpoint-desc">Probe TLS certs on targets</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/calculate-risk</span><span class="endpoint-desc">Score crypto for quantum risk</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/simulate-quantum-risk</span><span class="endpoint-desc">Run Shor/Grover simulation</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/recommend-migration</span><span class="endpoint-desc">Generate PQC migration plan</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/scan-lab</span><span class="endpoint-desc">Full 5-stage pipeline (used by dashboard)</span></div><div class="endpoint"><span class="method GET">GET</span><span class="endpoint-path">/health</span><span class="endpoint-desc">Scanner health check</span></div><div class="endpoint"><span class="method GET">GET</span><span class="endpoint-path">/monitor-performance</span><span class="endpoint-desc">System metrics (psutil)</span></div><div class="endpoint"><span class="method GET">GET</span><span class="endpoint-path">/results</span><span class="endpoint-desc">List saved scan result files</span></div></div></div>
+  <div class="api-group"><div class="api-group-title">📋 Migration (Full System)</div><div class="endpoint-list"><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/api/v1/migration/generate/{scan_job_id}</span><span class="endpoint-desc">Generate migration plan</span></div><div class="endpoint"><span class="method GET">GET</span><span class="endpoint-path">/api/v1/migration/plans</span><span class="endpoint-desc">List migration plans</span></div><div class="endpoint"><span class="method PUT">PUT</span><span class="endpoint-path">/api/v1/migration/plans/{plan_id}/approve</span><span class="endpoint-desc">Approve plan for execution</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/api/v1/migration/plans/{plan_id}/execute</span><span class="endpoint-desc">Execute migration step</span></div><div class="endpoint"><span class="method GET">GET</span><span class="endpoint-path">/api/v1/migration/plans/{plan_id}/diff</span><span class="endpoint-desc">Get config diff preview</span></div></div></div>
+  <div class="api-group"><div class="api-group-title">↩️ Rollback</div><div class="endpoint-list"><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/api/v1/rollback/snapshot/{plan_id}</span><span class="endpoint-desc">Create pre-migration snapshot</span></div><div class="endpoint"><span class="method GET">GET</span><span class="endpoint-path">/api/v1/rollback/snapshots</span><span class="endpoint-desc">List all snapshots</span></div><div class="endpoint"><span class="method POST">POST</span><span class="endpoint-path">/api/v1/rollback/execute/{snapshot_id}</span><span class="endpoint-desc">Execute rollback</span></div><div class="endpoint"><span class="method GET">GET</span><span class="endpoint-path">/api/v1/rollback/audit</span><span class="endpoint-desc">Rollback audit log</span></div></div></div>
+  <div class="api-group"><div class="api-group-title">🔌 WebSocket Channels</div><div class="endpoint-list"><div class="endpoint"><span class="method WS">WS</span><span class="endpoint-path">ws://gateway:8000/ws/scan/{job_id}</span><span class="endpoint-desc">Live scan progress stream</span></div><div class="endpoint"><span class="method WS">WS</span><span class="endpoint-path">ws://gateway:8000/ws/metrics</span><span class="endpoint-desc">Live system metrics stream</span></div><div class="endpoint"><span class="method WS">WS</span><span class="endpoint-path">ws://gateway:8000/ws/alerts</span><span class="endpoint-desc">Real-time risk alert stream</span></div></div></div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB 7: MODULE COMMS                         -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="comms" class="section">
+  <div class="section-heading">Module Communication Map</div>
+  <div class="section-desc">Three patterns: synchronous REST · async RabbitMQ events · real-time WebSocket</div>
+  <div style="padding:14px 18px;background:rgba(0,212,255,0.04);border:1px solid rgba(0,212,255,0.14);border-left:3px solid var(--accent);border-radius:4px;font-size:12px;color:var(--muted);line-height:1.7;margin-bottom:24px;">
+    <strong style="color:var(--bright)">Hybrid communication pattern:</strong> Synchronous REST for request/response (scan initiation, result retrieval), asynchronous RabbitMQ events for pipeline stages (scan→crypto→risk→simulate→migrate), WebSocket for real-time streaming to the React dashboard.
+  </div>
+  <table class="comms-table">
+    <thead><tr><th>From</th><th>To</th><th>Channel</th><th>Message / Event</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td>React Dashboard</td><td>FastAPI Gateway</td><td><span class="flow-badge">REST HTTPS</span></td><td>ScanStartRequest, GetReports, etc.</td><td>User action in UI</td></tr>
+      <tr><td>FastAPI Gateway</td><td>Redis (Celery)</td><td><span class="flow-badge a">Task Queue</span></td><td>Celery task: run_network_scan(job_id)</td><td>On POST /scan/start</td></tr>
+      <tr><td>Network Scanner</td><td>RabbitMQ</td><td><span class="flow-badge g">AMQP publish</span></td><td>host.discovered event (HostDiscovery JSON)</td><td>Each host found by Nmap</td></tr>
+      <tr><td>RabbitMQ</td><td>Crypto Discovery</td><td><span class="flow-badge g">AMQP consume</span></td><td>host.discovered queue subscription</td><td>Auto-triggered per host</td></tr>
+      <tr><td>Crypto Discovery</td><td>PostgreSQL</td><td><span class="flow-badge">SQLAlchemy</span></td><td>INSERT crypto_profiles, certificates</td><td>After sslscan completes</td></tr>
+      <tr><td>Crypto Discovery</td><td>RabbitMQ</td><td><span class="flow-badge g">AMQP publish</span></td><td>crypto.profile.ready event</td><td>After profile saved to DB</td></tr>
+      <tr><td>RabbitMQ</td><td>Risk Analysis</td><td><span class="flow-badge g">AMQP consume</span></td><td>crypto.profile.ready subscription</td><td>Auto-triggered per profile</td></tr>
+      <tr><td>Risk Analysis</td><td>RabbitMQ</td><td><span class="flow-badge r">AMQP publish</span></td><td>risk.report.ready event</td><td>After scoring complete</td></tr>
+      <tr><td>RabbitMQ</td><td>Quantum Simulator</td><td><span class="flow-badge g">AMQP consume</span></td><td>risk.report.ready subscription</td><td>Auto-triggered for CRITICAL/HIGH</td></tr>
+      <tr><td>Quantum Simulator</td><td>InfluxDB</td><td><span class="flow-badge a">influxdb-client</span></td><td>Write benchmark time-series data</td><td>After each liboqs benchmark</td></tr>
+      <tr><td>Quantum Simulator</td><td>RabbitMQ</td><td><span class="flow-badge g">AMQP publish</span></td><td>simulation.complete event</td><td>After all PQC benchmarks</td></tr>
+      <tr><td>RabbitMQ</td><td>Migration Engine</td><td><span class="flow-badge g">AMQP consume</span></td><td>simulation.complete subscription</td><td>Auto-triggered per simulation</td></tr>
+      <tr><td>Migration Engine</td><td>Rollback System</td><td><span class="flow-badge">Internal REST</span></td><td>POST /internal/snapshot {plan_id}</td><td>Before any migration step</td></tr>
+      <tr><td>Performance Monitor</td><td>InfluxDB</td><td><span class="flow-badge a">influxdb-client</span></td><td>Write system_metrics measurements</td><td>Every 15 seconds</td></tr>
+      <tr><td>Performance Monitor</td><td>FastAPI Gateway</td><td><span class="flow-badge a">WebSocket push</span></td><td>MetricsFrame JSON (CPU, RAM, net I/O)</td><td>Streamed to ws/metrics</td></tr>
+      <tr><td>FastAPI Gateway</td><td>React Dashboard</td><td><span class="flow-badge a">WebSocket</span></td><td>ScanProgress, MetricsFrame, RiskAlert</td><td>Real-time pushed to UI</td></tr>
+      <tr><td>All Services</td><td>Prometheus</td><td><span class="flow-badge">HTTP scrape :9090</span></td><td>GET /metrics (prometheus-client format)</td><td>Every 15s scrape interval</td></tr>
+      <tr><td>FastAPI Gateway</td><td>Redis Cache</td><td><span class="flow-badge">redis-py</span></td><td>GET/SET scan results, risk summaries (5m TTL)</td><td>On read-heavy endpoints</td></tr>
+    </tbody>
+  </table>
+  <div class="divider"></div>
+  <div class="two-col">
+    <div class="panel"><div class="panel-header"><div class="panel-title">RabbitMQ Exchange Topology</div></div><div class="panel-body" style="font-family:var(--mono);font-size:11px;line-height:2.2;color:var(--muted);">Exchange: <span style="color:var(--accent)">pqc.events</span> (topic type)<br><span style="color:var(--accent)">scan.host.discovered</span> → crypto queue<br><span style="color:var(--accent)">crypto.profile.ready</span> → risk queue<br><span style="color:var(--accent)">risk.report.ready</span> → simulator queue<br><span style="color:var(--accent)">simulation.complete</span> → migration queue<br><span style="color:var(--accent)">migration.step.done</span> → audit queue<br><span style="color:var(--accent)">risk.alert.*</span> → dashboard WebSocket fan-out</div></div>
+    <div class="panel"><div class="panel-header"><div class="panel-title">Redis Key Namespaces</div></div><div class="panel-body" style="font-family:var(--mono);font-size:11px;line-height:2.2;color:var(--muted);"><span style="color:var(--warn)">session:{user_id}</span> → JWT session<br><span style="color:var(--warn)">scan:status:{job_id}</span> → live progress<br><span style="color:var(--warn)">risk:summary:{scan_id}</span> → cached summary (5m)<br><span style="color:var(--warn)">metrics:latest</span> → current system stats<br><span style="color:var(--warn)">celery:{task_id}</span> → Celery task state<br>Channels: <span style="color:var(--accent2)">ws:alerts</span> · <span style="color:var(--accent2)">ws:metrics</span></div></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════ -->
+<!-- TAB 8: DOCKER                               -->
+<!-- ═══════════════════════════════════════════ -->
+<section id="docker" class="section">
+  <div class="section-heading">Docker Setup</div>
+  <div class="section-desc">Current lab at C:\pqc-lab · 6 containers running · Full production system adds 8 more services</div>
+
+  <div class="two-col" style="margin-bottom:24px">
+    <div class="panel"><div class="panel-header"><div class="panel-title">Current Lab (Running Now)</div></div><div class="panel-body"><div class="dir-tree">
+<span class="c">C:\pqc-lab\</span><br>
+├── <span class="f">docker-compose.yml</span><br>
+├── <span class="f">lab.sh</span> management script<br>
+├── <span class="c">certs\</span> Root CA + 4 service certs<br>
+│&nbsp;&nbsp; ├── <span class="c">ca\</span> RSA-4096 Root CA<br>
+│&nbsp;&nbsp; ├── <span class="c">nginx\</span> RSA-2048<br>
+│&nbsp;&nbsp; ├── <span class="c">api\</span> ECDSA P-256<br>
+│&nbsp;&nbsp; ├── <span class="c">postgres\</span> RSA-4096 mTLS<br>
+│&nbsp;&nbsp; └── <span class="c">monitoring\</span> RSA-2048<br>
+├── <span class="c">nginx\</span> Dockerfile + nginx.conf<br>
+├── <span class="c">api\</span> Dockerfile + FastAPI app<br>
+├── <span class="c">postgres\</span> postgres:16 image<br>
+├── <span class="c">scanner\</span> Dockerfile + <span class="f">main.py</span><br>
+└── <span class="c">monitoring\</span> prometheus.yml
+    </div></div></div>
+
+    <div class="panel"><div class="panel-header"><div class="panel-title">Full Production Structure</div></div><div class="panel-body"><div class="dir-tree">
+<span class="c">pqc-toolkit\</span><br>
+├── <span class="f">docker-compose.yml</span><br>
+├── <span class="c">frontend\</span> React + Vite (:3000)<br>
+├── <span class="c">services\</span><br>
+│&nbsp;&nbsp; ├── <span class="c">gateway\</span> FastAPI + Celery<br>
+│&nbsp;&nbsp; ├── <span class="c">scanner\</span> Nmap + scapy<br>
+│&nbsp;&nbsp; ├── <span class="c">crypto-engine\</span> sslscan<br>
+│&nbsp;&nbsp; ├── <span class="c">risk-engine\</span> NIST scoring<br>
+│&nbsp;&nbsp; ├── <span class="c">simulator\</span> liboqs<br>
+│&nbsp;&nbsp; ├── <span class="c">migration-engine\</span><br>
+│&nbsp;&nbsp; ├── <span class="c">hybrid-demo\</span> OQS-provider<br>
+│&nbsp;&nbsp; ├── <span class="c">perf-monitor\</span> psutil<br>
+│&nbsp;&nbsp; └── <span class="c">rollback\</span> snapshots<br>
+├── <span class="c">targets\</span> simulated network<br>
+└── <span class="n">.env.example</span>
+    </div></div></div>
+  </div>
+
+  <div class="docker-code">
+<pre><span class="dc-c"># docker-compose.yml — Current PQC Lab (C:\pqc-lab)</span>
+<span class="dc-c"># Lab network: pqc-lab-net (172.28.0.0/24)</span>
+
+<span class="dc-k">networks</span>:
+  <span class="dc-k">pqc-lab-net</span>:
+    <span class="dc-k">driver</span>: <span class="dc-v">bridge</span>
+    <span class="dc-k">ipam</span>:
+      <span class="dc-k">config</span>: [{ <span class="dc-k">subnet</span>: <span class="dc-s">"172.28.0.0/24"</span> }]
+
+<span class="dc-k">services</span>:
+  <span class="dc-k">nginx-web</span>:           <span class="dc-c"># 172.28.0.10 · RSA-2048 · CRITICAL risk</span>
+    <span class="dc-k">build</span>: <span class="dc-s">./nginx</span>
+    <span class="dc-k">ports</span>: [<span class="dc-s">"80:80"</span>, <span class="dc-s">"443:443"</span>]
+
+  <span class="dc-k">api-server</span>:          <span class="dc-c"># 172.28.0.20 · ECDSA-P256 · CRITICAL risk</span>
+    <span class="dc-k">build</span>: <span class="dc-s">./api</span>
+    <span class="dc-k">ports</span>: [<span class="dc-s">"8443:8443"</span>]
+
+  <span class="dc-k">postgres-db</span>:         <span class="dc-c"># 172.28.0.30 · RSA-4096 · CRITICAL risk</span>
+    <span class="dc-k">image</span>: <span class="dc-v">postgres:16</span>
+    <span class="dc-k">ports</span>: [<span class="dc-s">"5432:5432"</span>]
+
+  <span class="dc-k">monitoring</span>:          <span class="dc-c"># 172.28.0.40 · Prometheus · LOW risk</span>
+    <span class="dc-k">image</span>: <span class="dc-v">prom/prometheus:v2.51.0</span>
+    <span class="dc-k">ports</span>: [<span class="dc-s">"9090:9090"</span>]
+
+  <span class="dc-k">grafana</span>:             <span class="dc-c"># 172.28.0.41 · admin/pqc_lab_2024</span>
+    <span class="dc-k">image</span>: <span class="dc-v">grafana/grafana:10.4.0</span>
+    <span class="dc-k">ports</span>: [<span class="dc-s">"3001:3000"</span>]
+
+  <span class="dc-k">pqc-scanner</span>:         <span class="dc-c"># 172.28.0.50 · FastAPI scanner API</span>
+    <span class="dc-k">build</span>: <span class="dc-s">./scanner</span>
+    <span class="dc-k">ports</span>: [<span class="dc-s">"8000:8000"</span>]   <span class="dc-c"># ← this dashboard connects here</span>
+
+<span class="dc-c"># Quick commands:</span>
+<span class="dc-c"># cd C:\pqc-lab && docker compose up -d      # start all 6</span>
+<span class="dc-c"># docker compose ps                           # check status</span>
+<span class="dc-c"># docker compose down                         # stop all</span>
+<span class="dc-c"># docker compose logs pqc-scanner --tail 20  # scanner logs</span></pre>
+  </div>
+
+  <div class="divider"></div>
+  <div class="section-heading" style="font-size:11px;margin-bottom:14px">Simulator Dockerfile (liboqs — Full System)</div>
+  <div class="docker-code">
+<pre><span class="dc-c"># services/simulator/Dockerfile — builds liboqs from source</span>
+<span class="dc-k">FROM</span> ubuntu:22.04
+<span class="dc-k">RUN</span> apt-get install -y cmake ninja-build libssl-dev python3-dev git
+<span class="dc-k">RUN</span> git clone https://github.com/open-quantum-safe/liboqs
+<span class="dc-k">RUN</span> cmake -S liboqs -B liboqs/build -DOQS_USE_OPENSSL=ON
+<span class="dc-k">RUN</span> cmake --build liboqs/build --target install
+<span class="dc-k">RUN</span> pip install liboqs-python fastapi uvicorn influxdb-client pika
+<span class="dc-k">COPY</span> . /app
+<span class="dc-k">CMD</span> [<span class="dc-s">"uvicorn"</span>, <span class="dc-s">"main:app"</span>, <span class="dc-s">"--host"</span>, <span class="dc-s">"0.0.0.0"</span>, <span class="dc-s">"--port"</span>, <span class="dc-s">"8004"</span>]</pre>
+  </div>
+</section>
+
+</div><!-- .wrap -->
+
+<script>
+const API = 'http://localhost:8000';
+
+function showTab(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  el.classList.add('active');
+}
+
+async function checkHealth() {
+  try {
+    const r = await fetch(`${API}/health`, {signal: AbortSignal.timeout(3000)});
+    if (r.ok) {
+      document.getElementById('apiDot').style.cssText = 'background:var(--accent2);box-shadow:0 0 8px var(--accent2);animation:blink 2s infinite;';
+      document.getElementById('apiStatus').textContent = 'SCANNER ONLINE';
+      addLog('t-ok', '✓ Scanner API connected — http://localhost:8000');
+      addLog('t-info', '  Targets: 172.28.0.10, 172.28.0.20, 172.28.0.30, 172.28.0.40');
+    }
+  } catch {
+    document.getElementById('apiDot').style.cssText = 'background:var(--danger);box-shadow:0 0 8px var(--danger);';
+    document.getElementById('apiStatus').textContent = 'API OFFLINE';
+    document.getElementById('alertBanner').classList.add('show');
+    addLog('t-err', '✗ Cannot reach localhost:8000');
+    addLog('t-warn', '  Fix: cd C:\\pqc-lab && docker compose up -d');
+  }
+}
+
+function addLog(cls, text) {
+  const body = document.getElementById('termBody');
+  const last = body.querySelector('div:last-child');
+  if (last) last.remove();
+  const d = document.createElement('div');
+  d.innerHTML = `<span class="${cls}">${text}</span>`;
+  body.appendChild(d);
+  const p = document.createElement('div');
+  p.innerHTML = `<span class="t-prompt">scanner@pqc-lab:~$</span> <span class="cursor"></span>`;
+  body.appendChild(p);
+  body.scrollTop = body.scrollHeight;
+}
+
+async function runFullScan() {
+  const btn = document.getElementById('scanBtn');
+  const overlay = document.getElementById('loadingOverlay');
+  btn.disabled = true;
+  overlay.classList.add('show');
+  document.getElementById('alertBanner').classList.remove('show');
+
+  const stages = [
+    [0,    'Stage 1/5: Scanning network 172.28.0.0/24...'],
+    [700,  'Stage 2/5: Probing TLS certificates...'],
+    [1500, 'Stage 3/5: Calculating quantum risk scores...'],
+    [2300, 'Stage 4/5: Running Shor\'s algorithm simulation...'],
+    [3000, 'Stage 5/5: Generating migration roadmap...'],
+  ];
+  stages.forEach(([d,m]) => {
+    setTimeout(() => {
+      document.getElementById('loadingStatus').textContent = m;
+      addLog('t-info', '  ' + m);
+    }, d);
+  });
+
+  addLog('t-prompt', 'POST /scan-lab → running 5-stage pipeline...');
+
+  try {
+    const r = await fetch(`${API}/scan-lab`, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:'{}',
+      signal: AbortSignal.timeout(35000)
+    });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const data = await r.json();
+    overlay.classList.remove('show');
+    btn.disabled = false;
+    addLog('t-ok', `✓ Scan complete in ${data.elapsed_sec}s · scan_id: ${data.scan_id}`);
+    renderAll(data);
+  } catch(e) {
+    overlay.classList.remove('show');
+    btn.disabled = false;
+    addLog('t-err', `✗ Scan failed: ${e.message}`);
+    document.getElementById('alertBanner').classList.add('show');
+    document.getElementById('alertText').textContent = `Scan failed: ${e.message} — ensure Docker containers are running`;
+  }
+}
+
+function renderAll(data) {
+  const s = data.summary;
+  document.getElementById('scanTimestamp').textContent =
+    `LAST SCAN: ${new Date(data.started_at).toLocaleString()} · ELAPSED: ${data.elapsed_sec}s · ID: ${data.scan_id}`;
+
+  anim('statTargets', s.targets_scanned);
+  document.getElementById('statTargetsSub').textContent = `${s.reachable} reachable`;
+  anim('statVuln', s.quantum_vulnerable);
+  document.getElementById('statVulnSub').textContent = "Shor's algorithm vulnerable";
+  anim('statCritical', s.critical_risk);
+  document.getElementById('statCriticalSub').textContent = 'composite score ≥ 80';
+  anim('statLOE', data.stage_5_migration.total_loe_days);
+
+  renderHosts(data.stage_1_network.hosts, data.stage_3_risk.scores);
+  renderBars(data.stage_3_risk.summary, data.stage_3_risk.scores);
+  renderMigration(data.stage_5_migration);
+  renderSim(data.stage_4_simulation);
+}
+
+function renderHosts(hosts, scores) {
+  document.getElementById('hostCount').textContent = `${hosts.length} HOSTS`;
+  const sm = {};
+  (scores||[]).forEach(s => sm[`${s.host}:${s.port}`] = s);
+  document.getElementById('hostList').innerHTML = hosts.map(h => {
+    const sc = sm[`${h.ip}:${h.port}`] || {};
+    const risk = sc.risk_level || (h.state==='up'?'LOW':'DOWN');
+    const algo = h.service||'None';
+    const ac = algo.startsWith('RSA')?'rsa':algo.startsWith('ECDSA')?'ecdsa':'none';
+    const tc = h.tls_enabled?'tls13':'notls';
+    const tl = h.tls_enabled?'TLS ON':'NO TLS';
+    return `<div class="host-row">
+      <div class="host-name">${h.name}</div>
+      <div class="host-ip">${h.ip}:${h.port}</div>
+      <div><span class="tag ${ac}">${algo}</span></div>
+      <div><span class="tag ${tc}">${tl}</span></div>
+      <div><span class="risk-badge ${risk}">${risk}</span></div>
+    </div>`;
+  }).join('');
+}
+
+function renderBars(summary, scores) {
+  const c = {CRITICAL:0,HIGH:0,MEDIUM:0,LOW:0,...(summary||{})};
+  const mx = Math.max(...Object.values(c),1);
+  setTimeout(()=>{
+    document.getElementById('barCritical').style.width=`${c.CRITICAL/mx*100}%`;
+    document.getElementById('barHigh').style.width=`${c.HIGH/mx*100}%`;
+    document.getElementById('barMedium').style.width=`${c.MEDIUM/mx*100}%`;
+    document.getElementById('barLow').style.width=`${c.LOW/mx*100}%`;
+  },300);
+  document.getElementById('cntCritical').textContent=c.CRITICAL;
+  document.getElementById('cntHigh').textContent=c.HIGH;
+  document.getElementById('cntMedium').textContent=c.MEDIUM;
+  document.getElementById('cntLow').textContent=c.LOW;
+  if (scores&&scores.length) {
+    const avg = Math.round(scores.reduce((a,s)=>a+(s.composite_score||0),0)/scores.length);
+    document.getElementById('avgScore').textContent = avg;
+    document.getElementById('scoreRingWrap').style.display='flex';
+    setTimeout(()=>{ document.getElementById('riskCircle').style.strokeDashoffset = 289-(289*avg/100); },400);
+  }
+}
+
+function renderMigration(plan) {
+  document.getElementById('totalLOE').textContent=`${plan.total_loe_days} ENGINEER-DAYS`;
+  if (!plan.steps||!plan.steps.length){document.getElementById('migrationList').innerHTML='<div class="empty-state">No migration steps</div>';return;}
+  document.getElementById('migrationList').innerHTML=plan.steps.map(s=>`
+    <div class="mig-item">
+      <div class="mig-num">${String(s.priority).padStart(2,'0')}</div>
+      <div style="flex:1">
+        <div class="mig-host">${s.host}:${s.port}</div>
+        <div class="mig-detail">Phase: ${s.phase} · Score: ${s.composite_score} · <span style="color:var(--danger)">${s.risk_level}</span></div>
+        <div class="mig-replace"><span class="algo-old">${s.current_algorithm}</span><span class="arrow-sym"> ──▶ </span><span class="algo-new">${s.recommended_kem}</span></div>
+      </div>
+      <div class="mig-meta"><div class="loe-val">${s.loe_days}d</div><div class="loe-lbl">effort</div><span class="risk-badge ${s.risk_level}" style="font-size:9px;padding:2px 6px">${s.risk_level}</span></div>
+    </div>`).join('');
+}
+
+function renderSim(sim) {
+  if (!sim||!sim.results||!sim.results.length){document.getElementById('algoSimGrid').innerHTML='<div class="empty-state">No simulation data</div>';return;}
+  document.getElementById('algoSimGrid').innerHTML=sim.results.map(r=>`
+    <div class="sim-item">
+      <div class="sim-header"><div class="sim-algo">${r.classical_algorithm}</div><span class="broken-tag">FULLY BROKEN</span></div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:6px">
+        ${r.attack_type} · ~${r.crqc_qubit_estimate?.toLocaleString()||'—'} qubits required · ETA: ~${r.estimated_break_years||8} years
+      </div>
+      <div class="speedup-row"><span class="speedup-lbl">PQC speedup:</span><span class="speedup-val">${r.performance?.speedup||'—'}</span></div>
+      <div class="pqc-tags"><span class="pqc-tag">KEM: ${r.recommended_kem}</span><span class="pqc-tag">SIG: ${r.recommended_sig}</span></div>
+    </div>`).join('');
+}
+
+function anim(id, target) {
+  const el = document.getElementById(id);
+  let n=0; const step=Math.ceil(target/20);
+  const t = setInterval(()=>{ n=Math.min(n+step,target); el.textContent=n; if(n>=target)clearInterval(t); },40);
+}
+
+checkHealth();
+</script>
+</body>
+</html>

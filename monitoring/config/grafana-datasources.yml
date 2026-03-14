@@ -1,0 +1,16 @@
+# =============================================================================
+# grafana-datasources.yml — Auto-provision Prometheus as Grafana datasource
+# =============================================================================
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://monitoring:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      timeInterval: "15s"
+      httpMethod: GET
+      tlsSkipVerify: true

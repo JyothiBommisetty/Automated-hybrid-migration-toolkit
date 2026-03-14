@@ -1,0 +1,26 @@
+# Generated certificates — never commit private keys
+certs/
+*/ssl/*.key
+*/ssl/*.crt
+*/ssl/*.pem
+
+# Environment secrets
+.env
+
+# Docker volumes (host-mounted logs)
+/var/log/pqc-lab/
+
+# Scan results
+scanner/results/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+
+# Editor
+.DS_Store
+*.swp
+.idea/
+.vscode/

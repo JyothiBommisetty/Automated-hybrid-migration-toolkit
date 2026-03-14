@@ -1,0 +1,171 @@
+name: pqc-lab
+
+networks:
+  pqc-lab-net:
+    name: pqc-lab-net
+    driver: bridge
+    ipam:
+      config:
+        - subnet: "172.28.0.0/24"
+          gateway: "172.28.0.1"
+
+volumes:
+  postgres-data:
+  prometheus-data:
+  grafana-data:
+  scanner-results:
+
+services:
+
+  nginx-web:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: pqc-nginx-web
+    hostname: nginx.pqc-lab.local
+    restart: unless-stopped
+    networks:
+      pqc-lab-net:
+        ipv4_address: 172.28.0.10
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./certs/nginx/server.key:/etc/nginx/ssl/server.key:ro
+      - ./certs/nginx/server.crt:/etc/nginx/ssl/server.crt:ro
+      - ./certs/nginx/chain.pem:/etc/nginx/ssl/chain.pem:ro
+      - ./certs/nginx/ca.crt:/etc/nginx/ssl/ca.crt:ro
+      - ./nginx/conf/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf/server.conf:/etc/nginx/conf.d/server.conf:ro
+      - ./nginx/html:/usr/share/nginx/html:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "--insecure", "https://localhost/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  api-server:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: pqc-api-server
+    hostname: api.pqc-lab.local
+    restart: unless-stopped
+    networks:
+      pqc-lab-net:
+        ipv4_address: 172.28.0.20
+    ports:
+      - "8443:8443"
+    volumes:
+      - ./certs/api/server.key:/app/ssl/server.key:ro
+      - ./certs/api/server.crt:/app/ssl/server.crt:ro
+      - ./certs/api/chain.pem:/app/ssl/chain.pem:ro
+      - ./certs/api/ca.crt:/app/ssl/ca.crt:ro
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "--insecure", "https://localhost:8443/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  postgres-db:
+    image: postgres:16
+    container_name: pqc-postgres-db
+    hostname: postgres.pqc-lab.local
+    restart: unless-stopped
+    networks:
+      pqc-lab-net:
+        ipv4_address: 172.28.0.30
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=pqc_lab_postgres_2024
+      - POSTGRES_DB=pqcdb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d pqcdb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  monitoring:
+    image: prom/prometheus:v2.51.0
+    container_name: pqc-monitoring
+    hostname: monitoring.pqc-lab.local
+    restart: unless-stopped
+    networks:
+      pqc-lab-net:
+        ipv4_address: 172.28.0.40
+    ports:
+      - "9090:9090"
+    volumes:
+      - prometheus-data:/prometheus
+      - ./monitoring/config/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+      - "--web.listen-address=:9090"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:9090/-/healthy || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: pqc-grafana
+    hostname: grafana.pqc-lab.local
+    restart: unless-stopped
+    networks:
+      pqc-lab-net:
+        ipv4_address: 172.28.0.41
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./monitoring/config/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml:ro
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=pqc_lab_2024
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+    depends_on:
+      - monitoring
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  pqc-scanner:
+    build:
+      context: ./scanner
+      dockerfile: Dockerfile
+    container_name: pqc-scanner
+    hostname: scanner.pqc-lab.local
+    restart: unless-stopped
+    networks:
+      pqc-lab-net:
+        ipv4_address: 172.28.0.50
+    ports:
+      - "8000:8000"
+    volumes:
+      - scanner-results:/scanner/results
+      - ./certs/ca/ca.crt:/scanner/ca.crt:ro
+    environment:
+      - LAB_NETWORK=172.28.0.0/24
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s

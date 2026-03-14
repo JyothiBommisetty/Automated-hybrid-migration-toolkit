@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>PQC Lab — Web Server (RSA-2048)</title>
+  <style>
+    body { font-family: monospace; background: #0d1117; color: #c9d1d9; margin: 40px; }
+    h1 { color: #58a6ff; }
+    .risk { color: #f85149; font-weight: bold; }
+    .info { background: #161b22; padding: 16px; border-radius: 6px; border-left: 3px solid #f85149; margin: 12px 0; }
+    code { background: #21262d; padding: 2px 6px; border-radius: 3px; color: #79c0ff; }
+  </style>
+</head>
+<body>
+  <h1>🔐 PQC Lab — nginx Web Server</h1>
+  <div class="info">
+    <strong>TLS Configuration:</strong><br>
+    Certificate: <code>RSA-2048 / SHA-256</code><br>
+    TLS Versions: <code>TLS 1.2 + TLS 1.3</code><br>
+    Quantum Risk: <span class="risk">CRITICAL</span> (Shor's algorithm)
+  </div>
+  <p>This server is a <strong>PQC research scan target</strong>. It intentionally uses classical
+  cryptography to demonstrate what the PQC Migration Toolkit detects and prioritises for migration.</p>
+  <ul>
+    <li><a href="/health" style="color:#58a6ff">/health</a> — Health check</li>
+    <li><a href="/tls-info" style="color:#58a6ff">/tls-info</a> — Current TLS session info</li>
+    <li><a href="/server-info" style="color:#58a6ff">/server-info</a> — Full server crypto profile</li>
+  </ul>
+</body>
+</html>
