@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # PQC Migration Toolkit — Docker Lab Environment
 
 A self-contained Docker network that simulates a small enterprise running
@@ -407,3 +408,6 @@ TLS handshake:  X25519 (classical) + Kyber1024 (PQC)
 Signature:      RSA-2048 (classical) + Dilithium3 (PQC)
 ```
 This protects against both classical attacks today AND quantum attacks when CRQCs arrive.
+=======
+# Automated-hybrid-migration-toolkit
+>>>>>>> 8fd76811b7aa99f14840c3fb4d0567458f9117c3
